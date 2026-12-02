@@ -66,19 +66,32 @@ namespace MyMotion.Internal
                     ReportUnhandledException(exception);
                     if (item.CancelOnError)
                     {
-                        item.IsCanceled = true;
-                        _items[index] = item;
-                        QueueRemoval(index);
-                        NotifyCancel(index);
+                        Data current = _items[index];
+                        if (!current.IsCanceled)
+                        {
+                            current.IsCanceled = true;
+                            _items[index] = current;
+                            QueueRemoval(index);
+                            NotifyCancel(index);
+                        }
                         return true;
                     }
                 }
             }
-            if (loopAdvanced) NotifyLoopComplete(index, item.CompletedLoops);
-            if (item.IsComplete && !previousIsComplete)
+
+            Data currentItem = _items[index];
+            if (currentItem.IsCanceled) return true;
+            if (loopAdvanced && currentItem.CompletedLoops == item.CompletedLoops)
             {
-                item.IsCompletionNotified = true;
-                _items[index] = item;
+                NotifyLoopComplete(index, item.CompletedLoops);
+                currentItem = _items[index];
+                if (currentItem.IsCanceled) return true;
+            }
+
+            if (currentItem.IsComplete && !previousIsComplete && !currentItem.IsCompletionNotified)
+            {
+                currentItem.IsCompletionNotified = true;
+                _items[index] = currentItem;
                 NotifyComplete(index);
             }
             return true;

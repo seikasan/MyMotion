@@ -111,20 +111,41 @@ namespace MyMotion.Internal
                 catch (Exception exception)
                 {
                     ReportUnhandledException(exception);
+                    if (item.CancelOnError)
+                    {
+                        Data current = _items[index];
+                        if (!current.IsCanceled)
+                        {
+                            current.IsCanceled = true;
+                            _items[index] = current;
+                            QueueRemoval(index);
+                            NotifyCancel(index);
+                        }
+                        return true;
+                    }
                 }
             }
-            if (loopAdvanced)
+
+            Data currentItem = _items[index];
+            if (currentItem.IsCanceled) return true;
+            if (loopAdvanced && currentItem.CompletedLoops == item.CompletedLoops)
             {
                 try
                 {
-                    _notifications[index].OnLoopComplete?.Invoke(item.CompletedLoops);
+                    _notifications[index].OnLoopComplete?.Invoke(currentItem.CompletedLoops);
                 }
                 catch (Exception exception)
                 {
                     ReportUnhandledException(exception);
                 }
+                currentItem = _items[index];
+                if (currentItem.IsCanceled) return true;
             }
-            NotifyComplete(index);
+
+            if (currentItem.IsComplete && currentItem.IsCompletionNotified)
+            {
+                NotifyComplete(index);
+            }
             return true;
         }
 

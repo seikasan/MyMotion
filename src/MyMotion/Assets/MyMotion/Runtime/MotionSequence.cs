@@ -156,7 +156,10 @@ namespace MyMotion
             ThrowIfUnavailable();
             double motionDuration = handle.AddToSequence();
             _items.Add(new MotionSequenceItem(position, handle));
-            _duration = Math.Max(_duration, position + motionDuration);
+            _lastTail = position;
+            double end = position + motionDuration;
+            _duration = Math.Max(_duration, end);
+            _tail = Math.Max(_tail, end);
         }
 
         public void Join(MotionHandle handle)
@@ -179,6 +182,7 @@ namespace MyMotion
                 builder = builder.WithSequenceCallbacks(source.OnComplete, source.OnCancel);
                 MotionHandle handle = builder.Bind(source, static (time, state) => state.SetTime(time));
                 source.SetHandle(handle);
+                handle.AddContinuation(source.OnSequenceEnded);
                 _consumed = true;
                 _items.Clear();
                 return handle;
@@ -254,6 +258,14 @@ namespace MyMotion
         public void OnSequenceReleased()
         {
             ReleaseChildren();
+        }
+
+        public void OnSequenceEnded()
+        {
+            if (_handle.WasCanceled || (!_handle.IsInSequence && !_handle.IsPreserved))
+            {
+                ReleaseChildren();
+            }
         }
 
         private void ReleaseChildren()
