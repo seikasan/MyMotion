@@ -8,7 +8,7 @@ namespace MyMotion.Internal
     /// <summary>
     /// Binding ループ用の小さな記録 (hot/cold 分割)。
     /// Update Job が要素ごとに「Binding するか・通知が要るか・値」を 20 バイトにまとめて書き、
-    /// main thread はこれだけを順に読む。88 バイトの Data と 56 バイトの WideData を main thread に運ばずに済み、
+    /// main thread はこれだけを順に読む。80 バイトの Data と 56 バイトの WideData を main thread に運ばずに済み、
     /// 並列 Job が書いた cache line を main thread が取りに行く量も減る。
     ///
     /// 記録は Job 実行時点の状態の写しなので、Binding や callback の利用者コードが World に触れた時点
@@ -51,7 +51,7 @@ namespace MyMotion.Internal
             if (!skip)
             {
                 if (item.HasBinding && (item.IsComplete || !item.IsDelayed || !item.SkipValuesDuringDelay)) bits |= RecordShouldBind;
-                if ((!item.IsCompletionNotified && item.CompletedLoops > item.PreviousCompletedLoops)
+                if ((!item.IsCompletionNotified && item.LoopAdvanced)
                     || item.IsComplete != item.IsCompletionNotified)
                 {
                     bits |= RecordNeedsEvent;

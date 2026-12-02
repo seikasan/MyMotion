@@ -225,14 +225,13 @@ namespace MyMotion.Internal
                             // Preserve中に巻き戻された。再び完了したときに通知する。
                             currentItem.IsCompletionNotified = false;
                         }
-                        bool loopCompleted = !currentItem.IsCompletionNotified && currentItem.CompletedLoops > currentItem.PreviousCompletedLoops;
-                        ushort completedLoops = currentItem.CompletedLoops;
-                        if (loopCompleted)
+                        if (!currentItem.IsCompletionNotified && currentItem.LoopAdvanced)
                         {
                             if (currentItem.IsCanceled) continue;
+                            currentItem.LoopAdvanced = false;
                             try
                             {
-                                _notifications[i].OnLoopComplete?.Invoke(completedLoops);
+                                _notifications[i].OnLoopComplete?.Invoke(currentItem.CompletedLoops);
                             }
                             catch (Exception exception)
                             {

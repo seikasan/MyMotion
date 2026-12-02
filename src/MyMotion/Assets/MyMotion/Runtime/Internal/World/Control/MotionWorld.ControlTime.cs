@@ -27,10 +27,8 @@ namespace MyMotion.Internal
             // Binding の中で World が伸びると要素の位置が変わるため、Binding 以降は複製 (item) だけを読む。
             ref Data stored = ref ((Data*)_items.GetUnsafePtr())[index];
             if (stored.IsInSequence && !allowSequenceAccess) return false;
-            ushort previousCompletedLoops = stored.CompletedLoops;
             bool previousIsComplete = stored.IsComplete;
             if (markAsStarted) stored.HasStarted = true;
-            stored.IsCompletionNotified = false;
             if (!stored.IsCanceled)
             {
                 stored.Elapsed = time;
@@ -44,11 +42,14 @@ namespace MyMotion.Internal
                     !stored.IsAdapter,
                     forceValueDuringDelay);
             }
+            if (!stored.IsComplete) stored.IsCompletionNotified = false;
             bool shouldBind = stored.HasBinding && (forceValueDuringDelay || !stored.IsDelayed || !stored.SkipValuesDuringDelay);
             if (shouldBind && stored.Ease == MotionEase.CustomAnimationCurve && stored.IsAdapter)
             {
                 ApplyCustomEase(ref stored, index);
             }
+            bool loopAdvanced = stored.LoopAdvanced;
+            stored.LoopAdvanced = false;
             Data item = stored;
             if (item.IsComplete && !item.IsInSequence && !item.IsPreserved)
             {
@@ -73,7 +74,7 @@ namespace MyMotion.Internal
                     }
                 }
             }
-            if (shouldBind && item.CompletedLoops > previousCompletedLoops) NotifyLoopComplete(index, item.CompletedLoops);
+            if (loopAdvanced) NotifyLoopComplete(index, item.CompletedLoops);
             if (item.IsComplete && !previousIsComplete)
             {
                 item.IsCompletionNotified = true;

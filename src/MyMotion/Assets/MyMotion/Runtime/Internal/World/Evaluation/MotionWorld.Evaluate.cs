@@ -22,21 +22,19 @@ namespace MyMotion.Internal
                 if (!item.DelayEveryLoop || item.Delay == 0f)
                 {
                     isComplete = item.Loops >= 0 && item.Elapsed - item.Delay > 0.0;
-                    completedLoops = isComplete ? item.Loops : item.Elapsed - item.Delay < 0.0 ? -1 : 0;
+                    completedLoops = isComplete ? item.Loops : 0;
                     item.IsDelayed = item.Elapsed - item.Delay < 0.0;
                 }
                 else
                 {
-                    completedLoops = (int)math.floor(item.Elapsed / item.Delay);
-                    completedLoops = item.Loops < 0 ? math.max(0, completedLoops) : math.clamp(completedLoops, 0, item.Loops);
-                    isComplete = item.Loops >= 0 && completedLoops > item.Loops - 1;
+                    completedLoops = ClampCompletedLoops(item.Elapsed / item.Delay, item.Loops);
+                    isComplete = item.Loops >= 0 && completedLoops >= item.Loops;
                     item.IsDelayed = !isComplete;
                 }
 
                 float progress = isComplete ? 1f : 0f;
 
-                item.PreviousCompletedLoops = item.CompletedLoops;
-                item.CompletedLoops = (ushort)(item.Loops < 0 ? math.max(0, completedLoops) : math.clamp(completedLoops, 0, item.Loops));
+                item.SetCompletedLoops(completedLoops);
                 item.IsComplete = isComplete;
 
                 if (!item.HasBinding || (item.IsDelayed && item.SkipValuesDuringDelay && !forceValueDuringDelay)) return;
@@ -74,10 +72,9 @@ namespace MyMotion.Internal
 
             if (item.Loops == 1 && item.Elapsed >= item.Delay)
             {
-                item.PreviousCompletedLoops = item.CompletedLoops;
                 double timeSinceStart = item.Elapsed - item.Delay;
                 item.IsComplete = timeSinceStart >= item.Duration;
-                item.CompletedLoops = item.IsComplete ? (ushort)1 : (ushort)0;
+                item.SetCompletedLoops(item.IsComplete ? 1 : 0);
                 item.IsDelayed = false;
 
                 if (!item.HasBinding) return;
@@ -104,8 +101,7 @@ namespace MyMotion.Internal
 
             if (item.Elapsed < item.Delay)
             {
-                item.PreviousCompletedLoops = item.CompletedLoops;
-                item.CompletedLoops = 0;
+                item.SetCompletedLoops(0);
                 item.IsComplete = false;
                 item.IsDelayed = true;
 
@@ -128,14 +124,8 @@ namespace MyMotion.Internal
                 ? math.fmod(item.Elapsed, cycleDuration) - item.Delay
                 : item.Elapsed - item.Delay;
 
-            int completed = (int)math.floor((item.DelayEveryLoop ? item.Elapsed : loopTime) / cycleDuration);
-
-            completed = item.Loops < 0
-                ? math.max(0, completed)
-                : math.clamp(completed, 0, item.Loops);
-
-            item.PreviousCompletedLoops = item.CompletedLoops;
-            item.CompletedLoops = (ushort)completed;
+            int completed = ClampCompletedLoops((item.DelayEveryLoop ? item.Elapsed : loopTime) / cycleDuration, item.Loops);
+            item.SetCompletedLoops(completed);
             item.IsComplete = item.Loops >= 0 && completed >= item.Loops;
             item.IsDelayed = !item.IsComplete && loopTime < 0.0;
 
@@ -143,7 +133,7 @@ namespace MyMotion.Internal
 
             if (!item.DelayEveryLoop)
             {
-                loopTime -= item.Duration * completed;
+                loopTime -= (double)item.Duration * completed;
             }
 
             float t = item.IsComplete
@@ -182,6 +172,12 @@ namespace MyMotion.Internal
             }
 
             SetValue(ref item, t, useOnlyFloatPath, useOnlyVector3Path, wideItems);
+        }
+
+        private static int ClampCompletedLoops(double loopsAtElapsedTime, int loops)
+        {
+            int limit = loops < 0 ? int.MaxValue : loops;
+            return (int)math.clamp(math.floor(loopsAtElapsedTime), 0d, limit);
         }
     }
 }

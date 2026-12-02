@@ -77,13 +77,17 @@ namespace MyMotion.Tests.Upstream
         [UnityTest]
         public IEnumerator Test_Scheduler_FixedUpdate()
         {
+            int bindingCount = 0;
             yield return MMotion.Create(0f, 10f, Duration)
                 .WithScheduler(MotionScheduler.FixedUpdate)
+                .WithImmediateBind(false)
                 .Bind(x =>
                 {
                     Assert.IsTrue(Time.inFixedTimeStep);
+                    bindingCount++;
                 })
                 .ToYieldInstruction();
+            Assert.That(bindingCount, Is.GreaterThan(0));
         }
 
         [UnityTest]

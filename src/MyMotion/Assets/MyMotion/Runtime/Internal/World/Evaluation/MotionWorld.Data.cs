@@ -32,15 +32,23 @@ namespace MyMotion.Internal
             public float PlaybackSpeed;
             public int Slot;
             public int Loops;
-            public ushort CompletedLoops;
-            public ushort PreviousCompletedLoops;
+            public int CompletedLoops;
             public int WideIndex;
             public MotionEase Ease;
             public MotionLoopType LoopType;
             public MotionTimeKind TimeKind;
             public MotionValueType ValueType;
             public MotionRoundingMode RoundingMode;
+            // Flags の手前のパディングを使い、Data のサイズを 80 バイトに保つ。
+            public bool LoopAdvanced;
             public ushort Flags;
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void SetCompletedLoops(int completedLoops)
+            {
+                LoopAdvanced = completedLoops > CompletedLoops;
+                CompletedLoops = completedLoops;
+            }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private readonly bool GetFlag(ushort flag) => (Flags & flag) != 0;

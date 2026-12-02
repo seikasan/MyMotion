@@ -60,6 +60,7 @@ namespace MyMotion.Tests.Upstream
         {
             var value = 0f;
             var handle = MMotion.Create(1f, 2f, 0.5f)
+                .WithImmediateBind(false)
                 .WithDelay(0.5f, skipValuesDuringDelay: false)
                 .Bind(x => value = x);
             yield return new WaitForSeconds(0.1f);
@@ -68,6 +69,7 @@ namespace MyMotion.Tests.Upstream
             handle.Cancel();
             value = 0f;
             handle = MMotion.Create(1f, 2f, 0.5f)
+                .WithImmediateBind(false)
                 .WithDelay(0.5f, skipValuesDuringDelay: true)
                 .Bind(x => value = x);
             yield return new WaitForSeconds(0.1f);

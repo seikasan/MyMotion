@@ -67,8 +67,9 @@ namespace MyMotion.Internal
                 return false;
             }
             item.Elapsed = (double)item.Delay * (item.DelayEveryLoop ? item.Loops : 1) + (double)item.Duration * item.Loops;
-            item.PreviousCompletedLoops = item.CompletedLoops;
-            item.CompletedLoops = (ushort)item.Loops;
+            item.SetCompletedLoops(item.Loops);
+            bool loopAdvanced = item.LoopAdvanced;
+            item.LoopAdvanced = false;
             item.IsComplete = true;
             item.IsDelayed = false;
             item.IsCompletionNotified = true;
@@ -112,7 +113,7 @@ namespace MyMotion.Internal
                     ReportUnhandledException(exception);
                 }
             }
-            if (item.CompletedLoops > item.PreviousCompletedLoops)
+            if (loopAdvanced)
             {
                 try
                 {
